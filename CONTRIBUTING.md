@@ -49,9 +49,9 @@ When contributing to this repository, please first discuss the change you wish t
 ## Prerequisites
 
 **Required:**
-* [Terraform >= 1.9.0](https://developer.hashicorp.com/terraform/downloads?product_intent=terraform)
+* [Terraform >= 1.14.0](https://developer.hashicorp.com/terraform/downloads?product_intent=terraform)
 * [PowerShell 7+](https://github.com/PowerShell/PowerShell) (not Windows PowerShell 5.1)
-* [Akamai PowerShell v2+](https://techdocs.akamai.com/powershell/docs/overview) - For testing with `deploy.ps1`
+* [Akamai PowerShell >= 3.0.0](https://techdocs.akamai.com/powershell/docs/overview)
 * [`pre-commit`](https://pre-commit.com/) - Pre-commit hook framework
 * [`terraform-docs`](https://terraform-docs.io/) - Auto-generates module documentation
 * [`tflint`](https://github.com/terraform-linters/tflint) - Terraform linting
@@ -94,15 +94,19 @@ This repository uses a **modular PowerShell architecture** to manage Terraform d
 **Core Components:**
 - **`lib/core/`** - Shared functionality used across all templates
   - `TerraformRunner.psm1` - Terraform execution wrapper (init, plan, apply, destroy)
+  - `ModulesSync.psm1` - Modules download and source argument relevant updates
   - `Validation.psm1` - Product ID validation and tfvars parsing
   - `Logger.psm1` - Logging and output formatting
 
 - **`lib/templates/`** - Template-specific handlers (one per template type)
   - `AAP.psm1` - App & API Protector configuration handler
   - `AAPASM.psm1` - AAP + Advanced Security Management handler  
-  - `PropertyManager.psm1` - Property Manager configuration handler
+  - `BMP.psm1` - Bot Management handler
   - `CPS.psm1` - Certificate Provisioning System handler
+  - `DOM.ps1` - Domain Ownership Management handler
+  - `EDNS.psm` - Edge DNS handler
   - `DS2.psm1` - DataStream 2 configuration handler
+  - `PropertyManager.psm1` - Property Manager configuration handler
 
 - **`deploy.ps1`** - Main orchestration script
   - Maps template types to handlers via hashtables
@@ -123,22 +127,29 @@ terraform-templates/
 ├── lib/                          # PowerShell module library
 │   ├── core/                     # Shared functionality
 │   │   ├── TerraformRunner.psm1  # Terraform execution wrapper
+│   │   ├── ModulesSync.psm`      # Modules downloader
 │   │   ├── Validation.psm1       # Product/tfvars validation
 │   │   └── Logger.psm1           # Logging utilities
 │   └── templates/                # Template-specific handlers
 │       ├── AAP.psm1              # AAP template handler
 │       ├── AAPASM.psm1           # AAP+ASM template handler
-│       ├── PropertyManager.psm1  # Property Manager handler
+│       ├── BMP                   # Bot Manager handler
 │       ├── CPS.psm1              # CPS handler
-│       └── DS2.psm1              # DataStream 2 handler
+│       ├── DOM.psm1              # Domain Ownership Manager handler
+│       ├── EDNS.psm1             # Edge DNS handler
+│       ├── DS2.psm1              # DataStream 2 handler
+│       └── PropertyManager.psm1  # Property Manager handler
 ├── tests/
 │   ├── deploy.Tests.ps1          # Deploy script tests
-│   └── lib-modules.Tests.ps1     # Module unit tests
+│   └── pester.config.ps1         # Pester Module configuration settings
 ├── new-aap-configuration/        # AAP template files
 ├── new-aapasm-configuration/     # AAP+ASM template files
-├── new-property/                 # Property Manager template files
+├── new-bmp-endpoints/            # BMP template files
+├── new-*-cert/                   # CPS certificate templates
+├── new-dom/                      # Domain Ownership Manager template files
 ├── new-ds2/                      # DataStream 2 template files
-└── new-*-cert/                   # CPS certificate templates
+├── new-edns/                     # Edge DNS template files
+└── new-property/                 # Property Manager template files
 ```
 
 ## Development Workflow
@@ -399,6 +410,41 @@ This repository uses **three automated workflows** that execute in sequence:
 - Commits with `BREAKING CHANGE:` footer → **Major** (1.0.0 → 2.0.0)
 - `feat:` or `feature:` → **Minor** (1.0.0 → 1.1.0)
 - `fix:` or `bugfix:` → **Patch** (1.0.0 → 1.0.1)
+
+### 4. Template Integration Full Lifecycle (`.github/workflows/integration.yml`)
+
+**Trigger:**
+- `workflow_dispatch` — manual run, pick templates + env from inputs.
+- `pull_request` on paths under templates / `lib/**` / `deploy.ps1` / `ci/**`, **gated by the `run-integration` label**. PRs without the label do NOT trigger real activations.
+
+**Purpose:** run the full save → activate-staging → destroy lifecycle for each modified template against the shared Akamai sandbox account, backed by Linode Object Storage for Terraform state.
+
+**Design notes:**
+- Two jobs: `detect` builds a dynamic matrix from `dorny/paths-filter` (PR) or dispatch inputs; `test` runs one row per template variant.
+- CPS is intentionally excluded — cert issuance / third-party CSR flows are unsuitable for automated lifecycle.
+- EDNS expands into two rows (`primary` + `secondary`); BMP is a single row that runs both phases sequentially.
+- Every row destroys with `if: always()` — orphaned Akamai resources are the biggest risk.
+- Concurrency group `akamai-sandbox-integration` serializes all runs to protect the shared contract from activation-queue collisions.
+
+**Required repository secrets:**
+
+| Secret | Purpose |
+|---|---|
+| `AKAMAI_EDGERC` | Full multi-section `.edgerc` file contents for the sandbox account |
+| `TFVARS_AAP`, `TFVARS_AAPASM`, `TFVARS_PM`, `TFVARS_BMP`, `TFVARS_DS2` | Full `.tfvars` body materialized to `environments/test/test.tfvars` per template |
+| `TFVARS_EDNS_PRIMARY`, `TFVARS_EDNS_SECONDARY` | EDNS zone tfvars (written as `primary.tfvars` / `secondary.tfvars`) |
+| `LINODE_OBJECT_STORAGE_BUCKET` | Linode bucket for remote state |
+| `LINODE_OBJECT_STORAGE_ACCESS_KEY` | Linode access key |
+| `LINODE_OBJECT_STORAGE_SECRET_KEY` | Linode secret key |
+
+**Required repository label:** `run-integration` — apply to a PR to opt-in to the lifecycle run.
+
+**Adding a template to the matrix:**
+1. Create `<template>/environments/test/` in the repo (empty is fine — CI materializes the tfvars).
+2. Populate the matching `TFVARS_*` secret with a valid tfvars body pointing at the sandbox contract/group.
+3. The workflow will automatically pick up the new template on the next label-gated run.
+
+Templates whose `environments/test/` folder does not exist are **skipped** (not failed) with a `⚠️ skipped: no test env` line in the run summary, so you can roll templates onto the workflow incrementally.
 
 ## Branching Strategy
 
@@ -694,7 +740,24 @@ terraform init -backend-config="./environments/dev/config.backend"
 terraform plan -var-file="./environments/dev/dev.tfvars"
 ```
 
-**Note:** Direct Terraform usage bypasses state isolation and retry logic.
+**Note:** Direct Terraform usage bypasses state isolation and retry logic. It also relies on `backend.tf` (generated by `deploy.ps1`) being present at the template root — run `deploy.ps1` at least once (any subcommand, `-Dry` is fine) to have it written before invoking `terraform` directly.
+
+### Remote Backend (`-BackendType`)
+
+`deploy.ps1` supports any Terraform backend via the `-BackendType` parameter (`local` default, plus `s3`, `gcs`, `azurerm`, `remote`, etc.).
+
+- For `local` (default): `config.backend` is auto-generated per env, unchanged from previous behavior.
+- For any other value: the user MUST create `config.backend` in the env folder before running deploy.ps1. The file uses Terraform's `-backend-config=<file>` format. deploy.ps1 validates the file and never overwrites it.
+   - Use `config.backend` at the template root for DOM, and `certificates/<cert>/config.backend` for CPS.
+- `backend.tf` at the template root is regenerated on every run to declare the selected backend type. It is gitignored — never commit it.
+- Template `versions.tf`/`provider.tf` files must **not** declare their own `backend "…" {}` block. `deploy.ps1` owns backend selection.
+
+Example — Linode Object Storage:
+
+```powershell
+# ./new-aap-configuration/environments/prod/config.backend must exist with S3 keys first.
+.\deploy.ps1 aap -Env prod -Save -BackendType s3 -Notes "..."
+```
 
 ## Versioning and Changelog
 
