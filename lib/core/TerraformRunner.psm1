@@ -161,18 +161,23 @@ function Invoke-TerraformPlan {
         [Parameter(Mandatory = $true)]
         [string]$OutFile
     )
-
-    # -var-file first so per-run -var entries below override tfvars values.
-    $varArgs = @("-var-file", $VarFilePath)
-
+    
+    # Build variable arguments
+    $varArgs = @()
     foreach ($key in $Variables.Keys) {
+        $value = $Variables[$key]
         $varArgs += "-var"
-        $varArgs += "$key=$($Variables[$key])"
+        $varArgs += "$key=$value"
     }
-
+    
+    # Add var-file
+    $varArgs += "-var-file"
+    $varArgs += $VarFilePath
+    
+    # Add output file
     $varArgs += "-out"
     $varArgs += $OutFile
-
+    
     Write-Host "Running Terraform plan..." -ForegroundColor Cyan
     terraform -chdir="./$TemplateFolder" plan @varArgs | Out-Default
     
@@ -216,15 +221,19 @@ function Invoke-TerraformDestroy {
         [Parameter(Mandatory = $false)]
         [switch]$NoRefresh
     )
-
-    # -var-file first so per-run -var entries below override tfvars values.
-    $varArgs = @("-var-file", $VarFilePath)
-
+    
+    # Build variable arguments
+    $varArgs = @()
     foreach ($key in $Variables.Keys) {
+        $value = $Variables[$key]
         $varArgs += "-var"
-        $varArgs += "$key=$($Variables[$key])"
+        $varArgs += "$key=$value"
     }
-
+    
+    # Add var-file
+    $varArgs += "-var-file"
+    $varArgs += $VarFilePath
+    
     if ($AutoApprove) {
         $varArgs += "-auto-approve"
     }
@@ -288,13 +297,14 @@ function Invoke-TerraformDriftCheck {
         [hashtable]$Variables = @{}
     )
 
-    # -var-file first so per-run -var entries below override tfvars values.
-    $varArgs = @("-var-file", $VarFilePath)
-
+    # Build variable arguments
+    $varArgs = @()
     foreach ($key in $Variables.Keys) {
         $varArgs += "-var"
         $varArgs += "$key=$($Variables[$key])"
     }
+    $varArgs += "-var-file"
+    $varArgs += $VarFilePath
 
     Write-Host "Checking for configuration drift (refresh-only)..." -ForegroundColor Cyan
 

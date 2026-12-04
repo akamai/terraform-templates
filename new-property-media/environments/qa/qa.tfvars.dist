@@ -13,9 +13,8 @@ group_id    = "<qa-group-id>"
 ## ----------------------------------------------------------------------------
 ## Configuration settings | Property
 ## ----------------------------------------------------------------------------
-product_id    = "prd_Adaptive_Media_Delivery"
-name          = "amd-qa-property"
-version_notes = "AMD QA configuration"
+product_id = "prd_Adaptive_Media_Delivery"
+name       = "amd-qa-property"
 
 # Select the edge-hostname mode and matching TLS profile.
 # EDGEKEY (Enhanced TLS) requires etls=true; EDGESUITE (Standard TLS) requires etls=false.
@@ -64,5 +63,4 @@ debug_key    = null
 ## ----------------------------------------------------------------------------
 ## Activation
 ## ----------------------------------------------------------------------------
-emails           = ["<qa-notification-email>"]
-activation_notes = "Activated via Terraform"
+emails = ["<qa-notification-email>"]

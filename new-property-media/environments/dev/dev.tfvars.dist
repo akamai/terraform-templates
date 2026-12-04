@@ -13,9 +13,8 @@ group_id    = "grp_groupID"
 ## ----------------------------------------------------------------------------
 ## Configuration settings | Property
 ## ----------------------------------------------------------------------------
-product_id    = "prd_Adaptive_Media_Delivery"
-name          = "amd-dev"
-version_notes = "AMD development configuration"
+product_id = "prd_Adaptive_Media_Delivery"
+name       = "amd-dev"
 
 # Select the edge-hostname mode and matching TLS profile.
 # EDGEKEY (Enhanced TLS) requires etls=true; EDGESUITE (Standard TLS) requires etls=false.
@@ -64,5 +63,4 @@ debug_key    = null
 ## ----------------------------------------------------------------------------
 ## Activation
 ## ----------------------------------------------------------------------------
-emails           = ["emails for notifications"]
-activation_notes = "Activated via Terraform"
+emails = ["emails for notifications"]

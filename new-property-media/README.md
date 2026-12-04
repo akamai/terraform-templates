@@ -116,8 +116,6 @@ Options:
 
 Notes:
 * Before any activation, the script verifies Domain Ownership (DOM) validation for every hostname. This check is skipped when `edge_hostname_type = "AKAMAIZED_HOSTNAME"`, because those hostnames are on Akamai's shared `akamaized.net` domain.
-* Keep `activate_to_staging` and `activate_to_production` false in the tfvars; the deployment script supplies the activation flags.
-* `activation_to_staging_exists` and `activation_to_production_exists` preserve existing activations during refreshes. Do not change them manually.
 
 # Usage
 Basic usage of this module is as follows:
