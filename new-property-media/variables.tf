@@ -61,8 +61,10 @@ variable "hostnames" {
     For SBD with etls=true, Akamai provisions the edgekey.net hostname
     automatically. For SBD with etls=false, EDGESUITE, and EDGEKEY, each
     entry is your own domain and its edge hostname is created as needed. For
-    AKAMAIZED_HOSTNAME, each entry is just a label (e.g. "abm-template-test")
-    -- the .akamaized.net suffix is appended automatically and used as both
+    AKAMAIZED_HOSTNAME, each entry is a 4-60 character lowercase label
+    (e.g. "abm-template-test"), containing only letters, digits and hyphens
+    and starting and ending with a letter or digit. The .akamaized.net suffix
+    is appended automatically and used as both
     cname_from and cname_to.
   EOT
   type        = list(string)
@@ -76,14 +78,14 @@ variable "hostnames" {
     condition = alltrue([
       for h in var.hostnames : (
         var.edge_hostname_type == "AKAMAIZED_HOSTNAME"
-        ? length(h) >= 4 && length(h) <= 63 && can(regex("^[a-z0-9]([a-z0-9-]*[a-z0-9])?$", h))
+        ? length(h) >= 4 && length(h) <= 60 && can(regex("^[a-z0-9]([a-z0-9-]*[a-z0-9])?$", h))
         : length(h) <= 253 && alltrue([
           for label in split(".", h) :
           length(label) >= 1 && length(label) <= 63 && can(regex("^[a-z0-9]([a-z0-9-]*[a-z0-9])?$", label))
         ])
       )
     ])
-    error_message = "hostnames must be lowercase valid DNS names; AKAMAIZED_HOSTNAME values must be 4-63 character labels."
+    error_message = "hostnames must be lowercase valid DNS names; AKAMAIZED_HOSTNAME labels must be 4-60 characters, contain only lowercase letters, digits, and hyphens, and cannot begin or end with a hyphen."
   }
 }
 

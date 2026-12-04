@@ -60,7 +60,7 @@ Please refer to [Terraform Overview](https://techdocs.akamai.com/terraform/docs/
  - `SBD`: Secure By Default. With `etls = true`, Akamai provisions the `edgekey.net` hostname automatically. With `etls = false`, Terraform creates an `edgesuite.net` hostname.
  - `EDGESUITE`: Creates a Standard TLS `edgesuite.net` edge hostname; requires `etls = false`.
  - `EDGEKEY`: Creates an Enhanced TLS `edgekey.net` edge hostname; requires `etls = true` and `certificate_id`.
- - `AKAMAIZED_HOSTNAME`: Creates an `akamaized.net` Shared Cert edge hostname. Supply only the label in `hostnames`; do not include the suffix. Set `etls = false`.
+ - `AKAMAIZED_HOSTNAME`: Creates an `akamaized.net` Shared Cert edge hostname. Supply only the label in `hostnames`; do not include the suffix. Labels must be 4-60 lowercase letters, digits, or hyphens and cannot begin or end with a hyphen. Set `etls = false`.
 
  `etls` controls the AMD default rule's secure-delivery setting. The edge-hostname network is selected by `edge_hostname_type` and, for SBD, by `etls`.
 
@@ -215,7 +215,7 @@ No resources.
 | <a name="input_edgerc_section"></a> [edgerc\_section](#input\_edgerc\_section) | Section in the .edgerc file.<br/><br/>    For professional services, it is recommended to create a new section for<br/>    each account managed. | `string` | n/a | yes |
 | <a name="input_emails"></a> [emails](#input\_emails) | Email addresses notified on activation. | `list(string)` | n/a | yes |
 | <a name="input_group_id"></a> [group\_id](#input\_group\_id) | Group ID for property/config creation. | `string` | n/a | yes |
-| <a name="input_hostnames"></a> [hostnames](#input\_hostnames) | List of hostnames, e.g. ["www.example.com", "media.example.com"].<br/>For SBD with etls=true, Akamai provisions the edgekey.net hostname<br/>automatically. For SBD with etls=false, EDGESUITE, and EDGEKEY, each<br/>entry is your own domain and its edge hostname is created as needed. For<br/>AKAMAIZED\_HOSTNAME, each entry is just a label (e.g. "abm-template-test")<br/>-- the .akamaized.net suffix is appended automatically and used as both<br/>cname\_from and cname\_to. | `list(string)` | n/a | yes |
+| <a name="input_hostnames"></a> [hostnames](#input\_hostnames) | List of hostnames, e.g. ["www.example.com", "media.example.com"].<br/>For SBD with etls=true, Akamai provisions the edgekey.net hostname<br/>automatically. For SBD with etls=false, EDGESUITE, and EDGEKEY, each<br/>entry is your own domain and its edge hostname is created as needed. For<br/>AKAMAIZED\_HOSTNAME, each entry is a 4-60 character lowercase label<br/>(e.g. "abm-template-test"), containing only letters, digits and hyphens<br/>and starting and ending with a letter or digit. The .akamaized.net suffix<br/>is appended automatically and used as both<br/>cname\_from and cname\_to. | `list(string)` | n/a | yes |
 | <a name="input_name"></a> [name](#input\_name) | Property name. | `string` | n/a | yes |
 | <a name="input_activate_to_production"></a> [activate\_to\_production](#input\_activate\_to\_production) | Set to true to directly activate on the production network. | `bool` | `false` | no |
 | <a name="input_activate_to_staging"></a> [activate\_to\_staging](#input\_activate\_to\_staging) | Set to true to directly activate on the staging network. | `bool` | `false` | no |
