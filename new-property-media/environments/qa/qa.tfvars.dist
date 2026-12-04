@@ -38,7 +38,14 @@ forward_host_header = "REQUEST_HOST_HEADER"
 
 # Optional origins selected by hostname or path. Leave empty to use default_origin.
 # Each entry requires origin_name, forward_host_header, and hostname_match or path_match.
-additional_origins = {}
+additional_origins = {
+  # api = {
+  #   origin_name         = "api-origin.example.com"
+  #   forward_host_header = "REQUEST_HOST_HEADER"
+  #   hostname_match      = ["api.example.com"]
+  #   path_match          = ["/api/*"]
+  # }
+}
 
 # Reuse an existing CP code name or provide a new name to create one.
 cpcode_name = "amd-qa-cpcode"

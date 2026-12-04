@@ -11,15 +11,21 @@
  *      Adaptive Media Delivery (AMD): new-property-media
  *
  *  ### Step 1: Download the Templates
- *  Clone the repository, using following command:
+ *  Clone the repository and change to its root directory:
  *
  *  ```bash
- *  > git clone <git url>
- *  > cd terraform-templates/new-property-media/
+ *  git clone https://github.com/akamai/terraform-templates.git
+ *  cd terraform-templates
  *  ```
  *
- *  ### Step 2: Update `terraform.tfvars`
- *  Update the `terraform.tfvars` file with the required details:
+ *  ### Step 2: Configure the environment
+ *  From the repository root, copy the example for your environment. For example, for `prod`:
+ *
+ *  ```powershell
+ *  Copy-Item new-property-media/environments/prod/prod.tfvars.dist new-property-media/environments/prod/prod.tfvars
+ *  ```
+ *
+ *  If the destination already exists, edit it instead of overwriting it. Update `new-property-media/environments/prod/prod.tfvars` with the required details. For another environment, use its matching directory and filename.
  *
  *  #### Account Section as mentioned in the .edgerc file
  *  `edgerc_section = "<Account Section Name>"`
@@ -78,7 +84,7 @@
  *  Enhanced debug is disabled by default. Set `enable_debug = true` to enable it. Leave `debug_key = null` for a stable auto-generated key, or supply a 64-character hexadecimal value to pin one.
  *
  *  ### Step 3: Run Terraform
- *  Run the deployment script `../deploy.ps1`. This script is written in PowerShell and acts as an orchestrator for Terraform. It allows to perform individual save and activation actions, it handles the multi-environment directory and files to avoid overwriting the state file. A debug/log mode can also be enabled.
+ *  From the repository root, run the PowerShell deployment script `./deploy.ps1`. This script acts as an orchestrator for Terraform. It allows individual save and activation actions and handles environment-specific directories and state files. A debug/log mode can also be enabled.
  *
  *  This template is registered under the `pm-media` template key and reuses the same PowerShell handler as `pm` (`lib/templates/PropertyManager.psm1`). Web-only product-ID checks (`secure_by_default`, `enable_mPulse`) are skipped automatically.
  *
