@@ -21,7 +21,8 @@ When contributing to this repository, please first discuss the change you wish t
   - [1. PR Validation](#1-pr-validation-githubworkflowspr-validationyml)
   - [2. Terraform Docs Automation](#2-terraform-docs-automation-githubworkflowstf-docsyml)
   - [3. Release Automation](#3-release-automation-githubworkflowsreleaseyml)
-  - [Setting Up Required Secrets](#setting-up-required-secrets)
+  - [4. Template Integration Full Lifecycle](#4-template-integration-full-lifecycle-githubworkflowsintegrationyml)
+  - [5. Akamai Credentials Expiry Monitor](#5-akamai-credentials-expiry-monitor-githubworkflowsakamai-credentials-expiryyml)
 - [Branching Strategy](#branching-strategy)
   - [Branch Purposes](#branch-purposes)
   - [Branch Protection Rules](#branch-protection-rules)
@@ -355,7 +356,7 @@ hotfix/* branch → main (release automation) → integration (backmerge, no CI)
 
 ## GitHub Workflows
 
-This repository uses **three automated workflows** that execute in sequence:
+Workflows 1–3 execute in sequence as code moves from feature branch → `integration` → `main`. Workflows 4–5 are on-demand / scheduled checks against the Akamai sandbox account.
 
 ### 1. PR Validation (`.github/workflows/pr-validation.yml`)
 
@@ -445,6 +446,32 @@ This repository uses **three automated workflows** that execute in sequence:
 3. The workflow will automatically pick up the new template on the next label-gated run.
 
 Templates whose `environments/test/` folder does not exist are **skipped** (not failed) with a `⚠️ skipped: no test env` line in the run summary, so you can roll templates onto the workflow incrementally.
+
+### 5. Akamai Credentials Expiry Monitor (`.github/workflows/akamai-credentials-expiry.yml`)
+
+**Trigger:**
+- `schedule` — 06:00 UTC, Monday–Friday (scheduled runs only fire from the default branch, `main`).
+- `workflow_dispatch` — manual run for testing.
+
+**Purpose:** warn before the Akamai API credentials in `AKAMAI_EDGERC` (used by the integration workflow) expire, so the lifecycle tests don't start failing unexpectedly.
+
+**How it works:**
+1. `lookup-expiry` installs `Akamai.IAM` and calls `Get-IAMAPIClient -ClientID self -Credentials` with the `[default]` section of `AKAMAI_EDGERC`. It picks the credential whose `client_token` matches the secret (falling back to the soonest-expiring `ACTIVE` credential). The API client already has **API Client Administration** access, which this project requires anyway (see [Akamai API Configuration](README.md#akamai-api-configuration)).
+2. `check-akamai-credentials` calls the reusable `_credential-expiry-check.yml` workflow. When the credential is within **14 days** of expiry (or already expired) it opens an issue titled **"🚨 ACTION REQUIRED: Rotate Akamai API Credentials"** (labels `credentials`, `security`) containing the rotation steps. Later runs add a reminder comment to that open issue instead of opening a new one.
+
+Because the expiry date is read from Akamai, nothing needs updating after a rotation beyond the `AKAMAI_EDGERC` secret itself. If the lookup fails (e.g. the credentials are already expired or revoked) the run fails, which is itself the signal to rotate.
+
+**Configuration:**
+
+| Name | Type | Required | Purpose |
+|---|---|---|---|
+| `AKAMAI_EDGERC` | Secret | Yes | Same secret as the integration workflow; the `[default]` section is used |
+| `AKAMAI_CREDENTIALS_OWNER` | Variable | No | GitHub username to assign the issue to and @mention |
+| `AKAMAI_CREDENTIALS_EXPIRES_AT` | Variable | No | `YYYY-MM-DD` override; when set, the API lookup is skipped |
+
+**Rotating the credentials:** follow the steps in the generated issue — create a new credential on the *same* API client in Control Center (so its API access levels are kept), update `AKAMAI_EDGERC`, verify with `.\deploy.ps1 -CredentialsCheck -Username <your-username>` and/or a **Tests (Full Lifecycle)** run, deactivate the old credential, then close the issue.
+
+**Reusing for other credentials:** `_credential-expiry-check.yml` is generic (`workflow_call` inputs: `credential_name`, `credential_owner`, `expiry_date`, `issue_title`, `rotation_steps`, `expiry_threshold_days`). Add a small caller workflow per credential and give each a unique `issue_title`.
 
 ## Branching Strategy
 
