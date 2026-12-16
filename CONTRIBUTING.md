@@ -23,7 +23,6 @@ When contributing to this repository, please first discuss the change you wish t
   - [3. Release Automation](#3-release-automation-githubworkflowsreleaseyml)
   - [4. Template Integration Full Lifecycle](#4-template-integration-full-lifecycle-githubworkflowsintegrationyml)
   - [5. Akamai Credentials Expiry Monitor](#5-akamai-credentials-expiry-monitor-githubworkflowsakamai-credentials-expiryyml)
-  - [Setting Up Required Secrets](#setting-up-required-secrets)
 - [Branching Strategy](#branching-strategy)
   - [Branch Purposes](#branch-purposes)
   - [Branch Protection Rules](#branch-protection-rules)
