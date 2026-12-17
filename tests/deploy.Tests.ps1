@@ -86,6 +86,67 @@ Describe "Template Modules - Module Loading" {
     }
 }
 
+Describe "Property Manager - Apply retry" {
+    BeforeAll {
+        Import-Module "$PSScriptRoot/../lib/templates/PropertyManager.psm1" -Force
+    }
+
+    BeforeEach {
+        $script:pmCalls = [System.Collections.Generic.List[string]]::new()
+        $script:pmPlanArgs = [System.Collections.Generic.List[object]]::new()
+        $script:pmPlanFailure = $false
+        $script:pmApplyAlwaysFails = $false
+
+        Mock Test-Path { $true } -ModuleName PropertyManager
+        Mock Initialize-TerraformBackend {} -ModuleName PropertyManager
+        Mock Get-Username { "tester" } -ModuleName PropertyManager
+        Mock Test-TerraformResourceExists { $false } -ModuleName PropertyManager
+        Mock Invoke-TerraformPlan {
+            $script:pmCalls.Add("plan")
+            $script:pmPlanArgs.Add(@{
+                TemplateFolder = $TemplateFolder
+                Variables = $Variables.Clone()
+                VarFilePath = $VarFilePath
+                OutFile = $OutFile
+            })
+            if ($script:pmPlanFailure -and $script:pmPlanArgs.Count -gt 1) { return 7 }
+            return 0
+        } -ModuleName PropertyManager
+        Mock Invoke-TerraformApply {
+            $script:pmCalls.Add("apply:$PlanFile")
+            if ($script:pmApplyAlwaysFails -or $script:pmPlanArgs.Count -eq 1) { return 1 }
+            return 0
+        } -ModuleName PropertyManager
+        $script:pmTemplate = New-PropertyManagerTemplate -Environment "dev" -TemplateFolder "new-property"
+        $script:pmParams = @{ Save = $true; SkipValidation = $true; VersionNotes = "test notes"; Force = $false }
+    }
+
+    It "re-plans with the same inputs before retrying the saved plan" {
+        $script:pmTemplate.Deploy($script:pmParams)
+
+        $script:pmCalls | Should -Be @("plan", "apply:./environments/dev/dev-save.tfplan", "plan", "apply:./environments/dev/dev-save.tfplan")
+        $script:pmPlanArgs.Count | Should -Be 2
+        $script:pmPlanArgs[1].TemplateFolder | Should -Be $script:pmPlanArgs[0].TemplateFolder
+        $script:pmPlanArgs[1].VarFilePath | Should -Be $script:pmPlanArgs[0].VarFilePath
+        $script:pmPlanArgs[1].OutFile | Should -Be $script:pmPlanArgs[0].OutFile
+        foreach ($key in $script:pmPlanArgs[0].Variables.Keys) {
+            $script:pmPlanArgs[1].Variables[$key] | Should -Be $script:pmPlanArgs[0].Variables[$key]
+        }
+    }
+
+    It "stops without retrying apply when re-planning fails" {
+        $script:pmPlanFailure = $true
+        { $script:pmTemplate.Deploy($script:pmParams) } | Should -Throw "*Terraform re-plan failed on retry with exit code: 7*"
+        $script:pmCalls | Should -Be @("plan", "apply:./environments/dev/dev-save.tfplan", "plan")
+    }
+
+    It "does not re-plan after the last failed apply" {
+        $script:pmApplyAlwaysFails = $true
+        { $script:pmTemplate.Deploy($script:pmParams) } | Should -Throw "*Property Manager deployment failed after 2 attempts*"
+        $script:pmCalls | Should -Be @("plan", "apply:./environments/dev/dev-save.tfplan", "plan", "apply:./environments/dev/dev-save.tfplan")
+    }
+}
+
 Describe "Template Modules - Param Policy Contract" {
     BeforeAll {
         Import-Module "$PSScriptRoot/../lib/templates/AAP.psm1" -Force
