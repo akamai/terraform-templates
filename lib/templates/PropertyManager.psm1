@@ -311,6 +311,11 @@ class PropertyManagerTemplate {
                     if ($retryCount -ge $maxRetries) {
                         throw "Property Manager deployment failed after $maxRetries attempts"
                     }
+                    Write-Host "Re-planning before retry..." -ForegroundColor Yellow
+                    $exitCode = Invoke-TerraformPlan -TemplateFolder $this.TemplateFolder -Variables $vars -VarFilePath $varFile -OutFile $outFile
+                    if ($exitCode -ne 0) {
+                        throw "Terraform re-plan failed on retry with exit code: $exitCode"
+                    }
                     Write-Host "Retrying terraform apply..." -ForegroundColor Yellow
                 }
             }
