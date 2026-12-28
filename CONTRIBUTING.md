@@ -23,6 +23,7 @@ When contributing to this repository, please first discuss the change you wish t
   - [3. Release Automation](#3-release-automation-githubworkflowsreleaseyml)
   - [4. Template Integration Full Lifecycle](#4-template-integration-full-lifecycle-githubworkflowsintegrationyml)
   - [5. Akamai Credentials Expiry Monitor](#5-akamai-credentials-expiry-monitor-githubworkflowsakamai-credentials-expiryyml)
+  - [6. Automated Backmerge](#6-automated-backmerge-githubworkflowsreleaseyml)
 - [Branching Strategy](#branching-strategy)
   - [Branch Purposes](#branch-purposes)
   - [Branch Protection Rules](#branch-protection-rules)
@@ -315,7 +316,7 @@ When ready for release, create PR from `integration` to `main`. Once merged, thi
 Use this workflow when a **critical bug in production** needs to be fixed immediately, without waiting for changes currently in `integration` to be ready.
 
 ```
-hotfix/* branch → main (release automation) → integration (backmerge, no CI)
+hotfix/* branch → main (release automation) → integration (automated backmerge PR)
 ```
 
 **Steps:**
@@ -339,20 +340,23 @@ hotfix/* branch → main (release automation) → integration (backmerge, no CI)
    - Once approved, merge the PR
    - This triggers the **Release Automation workflow** (patch version bump) ✓
 
-4. **Backmerge `main` into `integration`** to keep branches in sync:
+4. **Merge the automated backmerge PR** (`main` → `integration`):
+   - After the push to `main`, the release workflow opens a PR titled `chore: backmerge main (<tag>) into integration` (see [6. Automated Backmerge](#6-automated-backmerge-githubworkflowsreleaseyml)). Admin rights are **not** required; it only needs the normal `integration` approval.
+   - Merge it with **Create a merge commit**. Do **not** squash or rebase, or `main` and `integration` will drift apart.
+   - `pr-validation` is skipped (source branch is `main`), and `tf-docs` is skipped on merge (the commit message matches the backmerge pattern).
+
+5. **If the backmerge PR has conflicts**, do **not** use GitHub's "Resolve conflicts" editor. It would commit the resolution onto `main`. Resolve them on a `backmerge/*` branch instead:
    ```bash
-   git checkout integration
-   git pull origin integration
+   git fetch origin
+   git checkout -b backmerge/fix-critical-issue origin/integration
    git merge origin/main
-   # resolve any conflicts if needed
-   git push origin integration
+   # resolve conflicts, then:
+   git commit
+   git push origin backmerge/fix-critical-issue
    ```
+   Open a PR from `backmerge/fix-critical-issue` → `integration` (merge commit, not squash), then close the automated backmerge PR. Because the source is not `main`, `pr-validation` runs on this PR; `tf-docs` is still skipped on merge.
 
-   > Both `git merge main` (local ref) and `git merge origin/main` (remote-tracking ref) are supported. The tf-docs workflow is configured to skip on both resulting commit message formats.
-
-5. **Verify `integration` is up to date** — no CI workflows will re-run for this backmerge:
-   - `pr-validation` is skipped (no PR opened against `integration`)
-   - `tf-docs` is skipped (commit message matches the `main` → `integration` backmerge pattern)
+   > **Admins:** pushing the backmerge directly (`git checkout integration && git merge origin/main && git push origin integration`) still works; `tf-docs` skips `Merge branch 'main'` and `Merge remote-tracking branch 'origin/main'` commits. The automated PR then closes itself once `integration` contains `main`.
 
 ## GitHub Workflows
 
@@ -372,6 +376,7 @@ Workflows 1–3 execute in sequence as code moves from feature branch → `integ
 3. **TFLint** - Static analysis for best practices
 4. **Trivy Security Scan** - Identifies vulnerabilities (uploads to GitHub Security tab)
 5. **Deployment Tests** - Tests for the `deploy.ps1` script
+6. **Conventional Commits Check** (separate job) - Validates every non-merge commit message in the PR with `conventional-pre-commit` (same version as the local hook). Release automation relies on these messages, so a malformed `feat`/`fix` commit would otherwise silently skip a release.
 
 **Required Secrets:**
 - `DEPLOY_KEY` - SSH private key for accessing private module repository
@@ -390,7 +395,11 @@ Workflows 1–3 execute in sequence as code moves from feature branch → `integ
 3. **Generate terraform-docs for Property** - Updates `new-property/README.md`
 4. **Auto-commit** - Pushes updated `README.md` files back to `integration` branch
 
-**Note:** This workflow runs AFTER merge to `integration`, ensuring documentation stays in sync with code changes. It is **automatically skipped** when the push is a backmerge from `main`, covering both standard merge message formats (`Merge branch 'main'` from `git merge main` and `Merge remote-tracking branch 'origin/main'` from `git merge origin/main`), preventing unnecessary doc regeneration during hotfix backmerges.
+**Note:** This workflow runs AFTER merge to `integration`, ensuring documentation stays in sync with code changes. It is **automatically skipped** when the push is a backmerge from `main`, preventing unnecessary doc regeneration. Recognized merge message formats:
+- `Merge branch 'main'` (from `git merge main`)
+- `Merge remote-tracking branch 'origin/main'` (from `git merge origin/main`)
+- `Merge pull request #N from <owner>/main` (the automated backmerge PR)
+- `Merge pull request #N from <owner>/backmerge/<name>` (a backmerge PR used to resolve conflicts)
 
 ### 3. Release Automation (`.github/workflows/release.yml`)
 
@@ -473,6 +482,19 @@ Because the expiry date is read from Akamai, nothing needs updating after a rota
 
 **Reusing for other credentials:** `_credential-expiry-check.yml` is generic (`workflow_call` inputs: `credential_name`, `credential_owner`, `expiry_date`, `issue_title`, `rotation_steps`, `expiry_threshold_days`). Add a small caller workflow per credential and give each a unique `issue_title`.
 
+### 6. Automated Backmerge (`.github/workflows/release.yml`)
+
+**Trigger:** Every push to `main` (runs after the Create Release job, whether or not a release was created)
+
+**Purpose:** Keep `integration` in sync with `main` (hotfixes and the `chore(release)` VERSION/CHANGELOG commit) without requiring admin rights to bypass the `integration` ruleset
+
+**Runs:**
+1. Compares `integration...main`. If `main` has no file changes missing from `integration` (for example, only the empty `Merge pull request ... from integration` commit of a normal promotion), it does nothing.
+2. If a `main` → `integration` PR is already open, it does nothing. The open PR picks up the new commits automatically.
+3. Otherwise opens a PR `main` → `integration` using the `TEMPLATES_TOKEN` PAT, so the PR status checks run (PRs opened with `GITHUB_TOKEN` do not trigger workflows)
+
+See [Hotfix Workflow](#hotfix-workflow) steps 4-5 for how to merge it and how to handle conflicts.
+
 ## Branching Strategy
 
 This repository uses a **three-stage branching model** with automated CI/CD:
@@ -481,7 +503,7 @@ This repository uses a **three-stage branching model** with automated CI/CD:
 feature branch → integration (PR validation + auto-docs) → main (release automation)
                                                                ↑
                              hotfix/* branch ─────────────────┘
-                             (then backmerged to integration with no CI)
+                             (then backmerged to integration via automated PR)
 ```
 
 ### Branch Purposes
@@ -491,7 +513,8 @@ feature branch → integration (PR validation + auto-docs) → main (release aut
 | **Feature branches** | Active development work | Nothing |
 | **`integration`** | Pre-release testing and validation | **PR validation workflow** (on PR) + **Terraform Docs workflow** (on merge) |
 | **`hotfix/*`** | Critical production fixes bypassing `integration` | **Main branch protection** (PR to `main`) + **Release automation** (on merge to `main`) |
-| **`main`/`master`** | Production-ready code | **Release automation workflow** |
+| **`backmerge/*`** | Resolving conflicts when backmerging `main` into `integration` | **PR validation workflow** (on PR); tf-docs skipped on merge |
+| **`main`/`master`** | Production-ready code | **Release automation workflow** + **automated backmerge PR** to `integration` |
 
 ### Branch Protection Rules
 
@@ -524,6 +547,9 @@ fix/DOHRMY-456-state-file-conflict
 # Hotfixes (critical production fixes - branched from main)
 hotfix/fix-rate-policy-conflict
 hotfix/DOHRMY-789-critical-security-patch
+
+# Backmerges (only when the automated main → integration PR has conflicts)
+backmerge/fix-rate-policy-conflict
 
 # Documentation
 docs/update-readme-examples
