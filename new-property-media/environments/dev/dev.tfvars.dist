@@ -46,7 +46,7 @@ additional_origins = {
   # }
 }
 
-# Reuse an existing CP code name or provide a new name to create one.
+# Name for the new CP code.
 cpcode_name = "cpcode_name_dev"
 
 ## ----------------------------------------------------------------------------
