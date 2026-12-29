@@ -27,6 +27,7 @@ $templateFolderMap = @{
     aap    = 'new-aap-configuration'
     aapasm = 'new-aapasm-configuration'
     pm     = 'new-property'
+    'pm-media' = 'new-property-media'
     bmp    = 'new-bmp-endpoints'
     edns   = 'new-edns'
     ds2    = 'new-ds2'
