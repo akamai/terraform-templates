@@ -1,3 +1,23 @@
+# [2.5.0](https://github.com/akamai/terraform-templates/compare/v2.4.0...v2.5.0) (2026-12-29)
+
+
+### Bug Fixes
+
+* **media:** align AMD integration requirements and documentation ([5e4308f](https://github.com/akamai/terraform-templates/commit/5e4308f62affb581816527523c95bf35a4f7fd1c))
+* **pm-media:** limit shared certificate hostname labels ([61040fb](https://github.com/akamai/terraform-templates/commit/61040fb40d515bf9c9c2fbce282365210bd36d14))
+* **pm-media:** pin delivery-media module and skip DOM check for akamaized hostnames ([aaee857](https://github.com/akamai/terraform-templates/commit/aaee857fac8d99b9e92a2caa123a13137df0daa4))
+* **pm-media:** restore upstream variable precedence ([d965a17](https://github.com/akamai/terraform-templates/commit/d965a17f9bf9f2b555502a4d944b885de45810ea))
+
+
+### Features
+
+* add AMD media property template ([ab2a89f](https://github.com/akamai/terraform-templates/commit/ab2a89f2108d211195f579a3bb43d9515df8a219))
+* **new-property-media:** add AMD property template ([ba73d29](https://github.com/akamai/terraform-templates/commit/ba73d29ea2f3391ac1f01d2fdac03d24099c9fc6))
+* **new-property-media:** flip enable_debug default, drop prod-activation validations, fix -var precedence ([7865236](https://github.com/akamai/terraform-templates/commit/7865236738b69b75f1c6aca2c9dc64050bfcc566))
+* register AMD deployment workflow ([1ce1771](https://github.com/akamai/terraform-templates/commit/1ce177151da27f6727b2e3597706edd81a21f9dc))
+
+
+
 # [2.4.0](https://github.com/akamai/terraform-templates/compare/v2.3.0...v2.4.0) (2026-11-12)
 
 
