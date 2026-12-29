@@ -14,7 +14,7 @@ CI runs deploy.ps1 with -BackendType s3, which triggers Initialize-TerraformBack
 validate config.backend + write backend.tf. Locals are unaffected.
 
 .PARAMETER Template
-Template short name (aap|aapasm|pm|bmp|edns|ds2).
+Template short name (aap|aapasm|pm|pm-media|bmp|edns|ds2).
 
 .PARAMETER Environment
 Environment folder name (typically 'test').
@@ -66,6 +66,7 @@ $templateFolderMap = @{
     aap    = 'new-aap-configuration'
     aapasm = 'new-aapasm-configuration'
     pm     = 'new-property'
+    'pm-media' = 'new-property-media'
     bmp    = 'new-bmp-endpoints'
     edns   = 'new-edns'
     ds2    = 'new-ds2'
