@@ -13,14 +13,14 @@ Consumed env vars:
   EVENT           github.event_name ('workflow_dispatch' | 'pull_request')
   INPUT_LIST      workflow_dispatch input 'templates' (comma-separated, empty = all)
   INPUT_ENV       workflow_dispatch input 'env' (defaults to 'test')
-  CHANGE_AAP..CHANGE_DS2  'true' | 'false' from dorny/paths-filter
+  CHANGE_AAP..CHANGE_DS2  'true' | 'false' from dorny/paths-filter (hyphens -> underscores, e.g. CHANGE_PM_MEDIA)
   CHANGE_SHARED   'true' when deploy.ps1 / lib/** / this workflow changed → run all
 #>
 
 $ErrorActionPreference = 'Stop'
 
 # Canonical set of templates covered by the integration workflow. CPS is intentionally excluded.
-$AllTemplates = @('aap','aapasm','pm','bmp','edns','ds2')
+$AllTemplates = @('aap','aapasm','pm','pm-media','bmp','edns','ds2')
 
 function Get-SelectedTemplates {
     $event = $env:EVENT
@@ -34,7 +34,7 @@ function Get-SelectedTemplates {
 
     $selected = @()
     foreach ($t in $AllTemplates) {
-        $flag = Get-Item -Path "env:CHANGE_$($t.ToUpper())" -ErrorAction SilentlyContinue
+        $flag = Get-Item -Path "env:CHANGE_$($t.ToUpper() -replace '-', '_')" -ErrorAction SilentlyContinue
         if ($flag -and $flag.Value -eq 'true') { $selected += $t }
     }
     return $selected
@@ -76,7 +76,8 @@ function Get-RowsForTemplate {
             )
         }
         default {
-            $secret = "TFVARS_$($Template.ToUpper())"
+            # Hyphens are not valid in GitHub secret names (pm-media -> TFVARS_PM_MEDIA).
+            $secret = "TFVARS_$($Template.ToUpper() -replace '-', '_')"
             return @(
                 (New-MatrixRow -Template $Template -Env $Env -TfvarsName "$Env.tfvars" -SecretName $secret)
             )

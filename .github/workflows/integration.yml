@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       templates:
-        description: 'Comma-separated templates to test (aap,aapasm,pm,bmp,edns,ds2). Empty = all.'
+        description: 'Comma-separated templates to test (aap,aapasm,pm,pm-media,bmp,edns,ds2). Empty = all.'
         default: ''
       environment:
         description: 'Environment folder to use (must exist under environments/<env>/).'
@@ -38,6 +38,7 @@ on:
       - 'new-aap-configuration/**'
       - 'new-aapasm-configuration/**'
       - 'new-property/**'
+      - 'new-property-media/**'
       - 'new-bmp-endpoints/**'
       - 'new-edns/**'
       - 'new-ds2/**'
@@ -85,6 +86,7 @@ jobs:
             aap:    ['new-aap-configuration/**']
             aapasm: ['new-aapasm-configuration/**']
             pm:     ['new-property/**']
+            pm_media: ['new-property-media/**']
             bmp:    ['new-bmp-endpoints/**']
             edns:   ['new-edns/**']
             ds2:    ['new-ds2/**']
@@ -101,6 +103,7 @@ jobs:
           CHANGE_AAP:     ${{ steps.changes.outputs.aap }}
           CHANGE_AAPASM:  ${{ steps.changes.outputs.aapasm }}
           CHANGE_PM:      ${{ steps.changes.outputs.pm }}
+          CHANGE_PM_MEDIA: ${{ steps.changes.outputs.pm_media }}
           CHANGE_BMP:     ${{ steps.changes.outputs.bmp }}
           CHANGE_EDNS:    ${{ steps.changes.outputs.edns }}
           CHANGE_DS2:     ${{ steps.changes.outputs.ds2 }}
@@ -140,6 +143,7 @@ jobs:
             'TFVARS_AAP'            = $env:TFVARS_AAP
             'TFVARS_AAPASM'         = $env:TFVARS_AAPASM
             'TFVARS_PM'             = $env:TFVARS_PM
+            'TFVARS_PM_MEDIA'       = $env:TFVARS_PM_MEDIA
             'TFVARS_BMP'            = $env:TFVARS_BMP
             'TFVARS_EDNS_PRIMARY'   = $env:TFVARS_EDNS_PRIMARY
             'TFVARS_EDNS_SECONDARY' = $env:TFVARS_EDNS_SECONDARY
@@ -155,6 +159,7 @@ jobs:
           TFVARS_AAP:            ${{ secrets.TFVARS_AAP }}
           TFVARS_AAPASM:         ${{ secrets.TFVARS_AAPASM }}
           TFVARS_PM:             ${{ secrets.TFVARS_PM }}
+          TFVARS_PM_MEDIA:       ${{ secrets.TFVARS_PM_MEDIA }}
           TFVARS_BMP:            ${{ secrets.TFVARS_BMP }}
           TFVARS_EDNS_PRIMARY:   ${{ secrets.TFVARS_EDNS_PRIMARY }}
           TFVARS_EDNS_SECONDARY: ${{ secrets.TFVARS_EDNS_SECONDARY }}
@@ -225,7 +230,7 @@ jobs:
           $notes = ''
           if ('${{ matrix.template }}' -eq 'aap') {
             $notes = 'Destroy is expected to fail (AAP config cannot be deleted, manual cleanup required); resources are created only (not activated).'
-          } elseif ('${{ matrix.template }}' -in @('aapasm', 'pm')) {
+          } elseif ('${{ matrix.template }}' -in @('aapasm', 'pm', 'pm-media')) {
             $notes = 'Resources are created only (not activated).'
           } elseif ('${{ matrix.template }}' -in @('bmp')) {
             $notes = 'Only the API Definition is created and not activated.'
