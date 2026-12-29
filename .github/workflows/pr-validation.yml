@@ -49,7 +49,9 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           failed=0
+          oldest_bad=""
           msg_file="$(mktemp)"
+          # rev-list lists newest first, so the last failing commit seen is the oldest one
           for sha in $(git rev-list --no-merges "$BASE_SHA..$HEAD_SHA"); do
             git log -1 --format=%B "$sha" > "$msg_file"
             subject="$(head -n1 "$msg_file")"
@@ -58,12 +60,27 @@ jobs:
             else
               echo "::error title=Invalid commit message::${sha:0:7} \"$subject\" does not follow Conventional Commits (expected 'type(scope): subject', e.g. 'feat(aap-asm): upgrade client lists')"
               failed=1
+              oldest_bad="$sha"
             fi
           done
+
           if [ "$failed" -ne 0 ]; then
+            # Only rewrite from the oldest bad commit onward (not the whole PR), and keep any
+            # merge commits in that range (e.g. "Merge branch 'main' into ...") intact.
+            rebase_flags="-i"
+            if [ -n "$(git rev-list --merges "$oldest_bad..$HEAD_SHA")" ]; then
+              rebase_flags="-i --rebase-merges"
+            fi
             echo ""
-            echo "Fix with: git rebase -i $BASE_SHA  (mark commits as 'reword'), then force-push the branch."
+            echo "How to fix (rewrites only ${oldest_bad:0:7} and the commits after it):"
+            echo "  git fetch origin pull/${{ github.event.pull_request.number }}/head:pr-${{ github.event.pull_request.number }} && git checkout pr-${{ github.event.pull_request.number }}"
+            echo "  git rebase $rebase_flags ${oldest_bad:0:7}^"
+            echo "    -> change 'pick' to 'reword' for each commit flagged above, save, then enter the new message(s)"
+            echo "  git push --force-with-lease=${{ github.event.pull_request.head.ref }}:${HEAD_SHA:0:7} <pr-head-remote> HEAD:${{ github.event.pull_request.head.ref }}"
+            echo "    (<pr-head-remote> = origin for branches in this repo, or the contributor's fork: ${{ github.event.pull_request.head.repo.clone_url }})"
+            echo ""
             echo "Note: release.yml only cuts a release for feat:, fix: or breaking-change (!) commits."
+            echo "Tip: when committing in the GitHub web editor, replace the default 'Update <file>' message."
             exit 1
           fi
 
