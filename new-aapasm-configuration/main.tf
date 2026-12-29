@@ -163,7 +163,7 @@ data "akamai_contract" "contract" {
 # -------------------------------------------------
 module "client-lists" {
   count               = var.create_client_lists ? 1 : 0
-  source              = "git::https://github.com/akamai/terraform-templates-modules.git//aap-asm/client-lists?ref=v2.0.0"
+  source              = "git::https://github.com/akamai/terraform-templates-modules.git//aap-asm/client-lists?ref=v2.2.0"
   client_lists_prefix = substr(var.config_name, 0, 20)
   config_name         = var.config_name
   contract_id         = trimprefix(data.akamai_contract.contract.id, "ctr_")
@@ -204,7 +204,7 @@ locals {
 # Security Config (singleton — called once)
 # -------------------------------------------------
 module "security-config" {
-  source        = "git::https://github.com/akamai/terraform-templates-modules.git//aap-asm/security-config?ref=v2.0.0"
+  source        = "git::https://github.com/akamai/terraform-templates-modules.git//aap-asm/security-config?ref=v2.2.0"
   contract_id   = trimprefix(data.akamai_contract.contract.id, "ctr_")
   group_name    = var.group_name
   config_name   = var.config_name
@@ -335,7 +335,7 @@ locals {
 # -------------------------------------------------
 module "security-policy" {
   for_each = local.resolved_policies
-  source   = "git::https://github.com/akamai/terraform-templates-modules.git//aap-asm/security-policy?ref=v2.0.0"
+  source   = "git::https://github.com/akamai/terraform-templates-modules.git//aap-asm/security-policy?ref=v2.2.0"
 
   config_id     = module.security-config.config_id
   policy_name   = each.value.policy_name
@@ -456,7 +456,7 @@ module "security-policy" {
 # Activation (called once, after all policies)
 # -------------------------------------------------
 module "activate-security" {
-  source                          = "git::https://github.com/akamai/terraform-templates-modules.git//aap-asm/activate-security?ref=v2.0.0"
+  source                          = "git::https://github.com/akamai/terraform-templates-modules.git//aap-asm/activate-security?ref=v2.2.0"
   config_name                     = module.security-config.config_name
   config_id                       = module.security-config.config_id
   activate_to_staging             = var.activate_to_staging
