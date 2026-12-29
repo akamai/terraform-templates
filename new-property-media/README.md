@@ -192,7 +192,7 @@ module "example" {
 ## Requirements
 
 | Name | Version |
-| ---- | ------- |
+|------|---------|
 | <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.14.0 |
 | <a name="requirement_akamai"></a> [akamai](#requirement\_akamai) | ~> 11.1 |
 
@@ -203,13 +203,13 @@ No resources.
 ## Modules
 
 | Name | Source | Version |
-| ---- | ------ | ------- |
+|------|--------|---------|
 | <a name="module_property"></a> [property](#module\_property) | git::https://github.com/akamai/terraform-templates-modules.git//delivery-media | v2.1.0 |
 
 ## Inputs
 
 | Name | Description | Type | Default | Required |
-| ---- | ----------- | ---- | ------- | :------: |
+|------|-------------|------|---------|:--------:|
 | <a name="input_contract_id"></a> [contract\_id](#input\_contract\_id) | Contract ID for property/config creation. | `string` | n/a | yes |
 | <a name="input_default_origin"></a> [default\_origin](#input\_default\_origin) | Origin server for the property. | `string` | n/a | yes |
 | <a name="input_edgerc_section"></a> [edgerc\_section](#input\_edgerc\_section) | Section in the .edgerc file.<br/><br/>    For professional services, it is recommended to create a new section for<br/>    each account managed. | `string` | n/a | yes |
@@ -268,7 +268,7 @@ No resources.
 ## Outputs
 
 | Name | Description |
-| ---- | ----------- |
+|------|-------------|
 | <a name="output_cert_status"></a> [cert\_status](#output\_cert\_status) | Hostname-to-edge-hostname mapping with certificate provisioning type, for reference. |
 | <a name="output_cpcode_id"></a> [cpcode\_id](#output\_cpcode\_id) | The CP Code's unique identifier. |
 | <a name="output_property_id"></a> [property\_id](#output\_property\_id) | The property's unique identifier. |
