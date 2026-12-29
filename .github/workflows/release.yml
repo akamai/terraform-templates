@@ -66,3 +66,63 @@ jobs:
           body: ${{ steps.changelog.outputs.clean_changelog }}
           draft: false
           prerelease: false
+
+    outputs:
+      version: ${{ steps.changelog.outputs.version }}
+      tag: ${{ steps.changelog.outputs.tag }}
+      skipped: ${{ steps.changelog.outputs.skipped }}
+
+  # Opens a PR main → integration so that hotfixes and release commits (VERSION/CHANGELOG)
+  # flow back into integration without requiring admin rights to bypass the integration ruleset.
+  # Runs after every push to main (even when no release was created), and is a no-op when
+  # main has no file changes missing from integration (e.g. only the "Merge pull request ... from
+  # integration" commit of a normal promotion) or a backmerge PR is already open.
+  backmerge:
+    name: Open Backmerge PR (main → integration)
+    runs-on: ubuntu-latest
+    needs: release
+    if: ${{ always() && needs.release.result == 'success' }}
+
+    steps:
+      - name: Create backmerge pull request
+        env:
+          # PAT required: PRs opened with GITHUB_TOKEN do not trigger workflows (no status checks would run)
+          GH_TOKEN: ${{ secrets.TEMPLATES_TOKEN }}
+          REPO: ${{ github.repository }}
+          SOURCE_BRANCH: ${{ github.ref_name }}
+          TARGET_BRANCH: integration
+          RELEASE_TAG: ${{ needs.release.outputs.tag }}
+          RELEASE_SKIPPED: ${{ needs.release.outputs.skipped }}
+        run: |
+          # Three-dot compare = changes on main since the merge base with integration.
+          # ahead_by counts commits (including empty promotion merge commits); files_changed is what matters.
+          read -r ahead_by files_changed < <(gh api "repos/$REPO/compare/$TARGET_BRANCH...$SOURCE_BRANCH" --jq '"\(.ahead_by) \(.files | length)"')
+          if [ "$files_changed" -eq 0 ]; then
+            echo "✅ $TARGET_BRANCH has no file differences from $SOURCE_BRANCH ($ahead_by commit(s) ahead, all empty merges), no backmerge needed"
+            exit 0
+          fi
+
+          existing=$(gh pr list --repo "$REPO" --base "$TARGET_BRANCH" --head "$SOURCE_BRANCH" --state open --json url --jq '.[0].url')
+          if [ -n "$existing" ]; then
+            echo "ℹ️ Backmerge PR already open (it updates automatically): $existing"
+            exit 0
+          fi
+
+          if [ "$RELEASE_SKIPPED" = "false" ]; then
+            title="chore: backmerge $SOURCE_BRANCH ($RELEASE_TAG) into $TARGET_BRANCH"
+          else
+            title="chore: backmerge $SOURCE_BRANCH into $TARGET_BRANCH"
+          fi
+
+          gh pr create \
+            --repo "$REPO" \
+            --base "$TARGET_BRANCH" \
+            --head "$SOURCE_BRANCH" \
+            --title "$title" \
+            --body "Automated backmerge opened by the release workflow after a push to \`$SOURCE_BRANCH\`. \`$TARGET_BRANCH\` is $ahead_by commit(s) behind \`$SOURCE_BRANCH\` (e.g. hotfixes and the \`chore(release)\` VERSION/CHANGELOG commit).
+
+          **How to merge:**
+          - Use **Create a merge commit**. Do **not** squash or rebase, or the branches will drift apart again.
+          - **If there are conflicts, do not use GitHub's conflict editor.** It commits the resolution onto \`$SOURCE_BRANCH\`. Resolve them on a \`backmerge/*\` branch instead (see CONTRIBUTING.md → Hotfix Workflow), open a PR from it, and close this one.
+
+          PR validation and tf-docs are skipped for this PR by design."

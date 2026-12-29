@@ -16,10 +16,16 @@ permissions:
 jobs:
   release:
     name: Terraform Docs Update
-    # Skip this job for merges from main to integration (mostly because of hotfixes), the head_commit message starts with "Merge branch 'main' into integration" for local branch (git merge main) or "Merge remote-tracking branch 'origin/main' into integration" for remote branch (git merge origin/main).
+    # Skip this job for backmerges from main to integration (after hotfixes/releases). The head_commit message is one of:
+    #   - "Merge branch 'main' into integration"                      (local push: git merge main)
+    #   - "Merge remote-tracking branch 'origin/main' into integration" (local push: git merge origin/main)
+    #   - "Merge pull request #N from <owner>/main"                    (backmerge PR main → integration, e.g. the one opened by release.yml)
+    #   - "Merge pull request #N from <owner>/backmerge/<name>"        (backmerge PR used to resolve conflicts)
     if: |
       !startsWith(github.event.head_commit.message, 'Merge branch ''main''') &&
-      !startsWith(github.event.head_commit.message, 'Merge remote-tracking branch ''origin/main''')
+      !startsWith(github.event.head_commit.message, 'Merge remote-tracking branch ''origin/main''') &&
+      !(startsWith(github.event.head_commit.message, 'Merge pull request') && contains(github.event.head_commit.message, format('from {0}/main', github.repository_owner))) &&
+      !(startsWith(github.event.head_commit.message, 'Merge pull request') && contains(github.event.head_commit.message, format('from {0}/backmerge/', github.repository_owner)))
     runs-on: ubuntu-latest
     
     steps:

@@ -16,6 +16,57 @@ env:
   TF_VERSION: '1.16.4'
 
 jobs:
+  # Server-side enforcement of Conventional Commits. The local commit-msg hook in
+  # .pre-commit-config.yaml is opt-in (requires `pre-commit install`) and can be bypassed
+  # with --no-verify or by committing via the GitHub UI. release.yml relies on these
+  # messages to decide whether to cut a release, so non-conforming commits are blocked here.
+  commit-messages:
+    name: Conventional Commits Check
+    if: github.head_ref != 'main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.x'
+
+      # Keep this version in sync with the conventional-pre-commit rev in .pre-commit-config.yaml
+      - name: Install conventional-pre-commit
+        run: pip install conventional-pre-commit==4.3.0
+
+      - name: Validate commit messages
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          failed=0
+          msg_file="$(mktemp)"
+          for sha in $(git rev-list --no-merges "$BASE_SHA..$HEAD_SHA"); do
+            git log -1 --format=%B "$sha" > "$msg_file"
+            subject="$(head -n1 "$msg_file")"
+            if conventional-pre-commit --no-color "$msg_file" > /dev/null 2>&1; then
+              echo "✅ ${sha:0:7} $subject"
+            else
+              echo "::error title=Invalid commit message::${sha:0:7} \"$subject\" does not follow Conventional Commits (expected 'type(scope): subject', e.g. 'feat(aap-asm): upgrade client lists')"
+              failed=1
+            fi
+          done
+          if [ "$failed" -ne 0 ]; then
+            echo ""
+            echo "Fix with: git rebase -i $BASE_SHA  (mark commits as 'reword'), then force-push the branch."
+            echo "Note: release.yml only cuts a release for feat:, fix: or breaking-change (!) commits."
+            exit 1
+          fi
+
   terraform-checks:
     name: Terraform PR Checks
     if: github.head_ref != 'main'
