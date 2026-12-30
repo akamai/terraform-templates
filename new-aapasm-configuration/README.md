@@ -4,7 +4,7 @@
 
 This template creates a complete Akamai security configuration, consisting of:
 
-* **Client Lists** (optional) — IP block, geo block, ASN block and security bypass lists. You can also reuse existing lists by providing their IDs.
+* **Client Lists** (optional) — IP block, IP block exceptions, geo block, ASN block and the security, rate control and pragma bypass lists, with optional entries and activation on staging and/or production. You can also reuse existing lists by providing their IDs.
 * **Security Configuration** — the container for all policies, plus the config-level resources (advanced settings, rate policies, client reputation profiles).
 * **Security Policies** — one or **many** policies, each protecting its own hostnames with independently configurable protection actions (WAF, DoS, Client Reputation, Bot Manager).
 * **Activation** — pushes the configuration to the Akamai staging and/or production networks.
@@ -71,6 +71,37 @@ Keep in mind:
 * Map keys (`main`, `api`, ...) are stable identifiers — renaming a key destroys and recreates that policy.
 * Hostnames must be lowercase and should not overlap between policies.
 * The security configuration automatically covers the union of all policy hostnames.
+
+### Client lists (optional)
+
+With `create_client_lists = true`, the template creates seven client lists and can fill and activate them. In your `tfvars` file:
+
+1. Add entries per list in `client_list_entries`. Each entry needs a `value`. `description` and `tags` are optional.
+2. Choose where to activate the lists in `client_list_activation_networks`: `["STAGING"]`, `["PRODUCTION"]` or both. Leave it empty (`[]`) to save without activating.
+3. Optionally set `client_list_version_notes` and `client_list_emails` for the activation comments and notifications.
+
+```hcl
+client_list_activation_networks = ["STAGING"]
+
+client_list_entries = {
+  ipblock = [
+    { value = "203.0.113.10", description = "Known bad actor", tags = ["abuse"] }
+  ]
+  geoblock = [
+    { value = "XX" }
+  ]
+}
+```
+
+To reuse existing lists instead, set `create_client_lists = false` and provide their IDs in the `client_lists_*` variables. The `client_list_*` inputs are ignored in that case.
+
+Keep in mind:
+
+* `client_list_entries` is the **complete desired content** of each list. Entries you remove from the file are removed from the list.
+* The activation networks apply to **all** seven lists. Removing a network from `client_list_activation_networks` deactivates the lists there.
+* Client list activation is independent of `-ActivateStaging` and `-ActivateProduction`. Those flags only activate the security configuration.
+* Changing only the entries of an already-activated list updates the list but does not re-activate it. Re-activate the lists manually or via the Akamai Control Center for the change to take effect on the network. This is a known limitation of the current module.
+* Switching `create_client_lists` from `true` to `false` removes the lists from Terraform and can destroy them. Review the plan with `-Dry` first.
 
 ### Step 4 — Deploy
 
@@ -338,6 +369,54 @@ module "example" {
   	 akamai_client_secret  = <string> | default: ""
   	 akamai_client_token  = <string> | default: ""
   	 akamai_host  = <string> | default: ""
+  	 client_list_activation_networks  = <list(string)> | default: []
+  	 client_list_emails  = <list(string)> | default: [
+  "noreply@akamai.com"
+]
+  	 client_list_entries  = <object({
+	    ipblock = optional(list(object({
+	      value       = string
+	      description = optional(string, "")
+	      tags        = optional(list(string), [])
+	    })), [])
+	
+	    ipblock_exceptions = optional(list(object({
+	      value       = string
+	      description = optional(string, "")
+	      tags        = optional(list(string), [])
+	    })), [])
+	
+	    geoblock = optional(list(object({
+	      value       = string
+	      description = optional(string, "")
+	      tags        = optional(list(string), [])
+	    })), [])
+	
+	    asnblock = optional(list(object({
+	      value       = string
+	      description = optional(string, "")
+	      tags        = optional(list(string), [])
+	    })), [])
+	
+	    securitybypass = optional(list(object({
+	      value       = string
+	      description = optional(string, "")
+	      tags        = optional(list(string), [])
+	    })), [])
+	
+	    rcbypass = optional(list(object({
+	      value       = string
+	      description = optional(string, "")
+	      tags        = optional(list(string), [])
+	    })), [])
+	
+	    pragmabypass = optional(list(object({
+	      value       = string
+	      description = optional(string, "")
+	      tags        = optional(list(string), [])
+	    })), [])
+	  })> | default: {}
+  	 client_list_version_notes  = <string> | default: "Initial Config"
   	 client_lists_asnblock  = <list(string)> | default: []
   	 client_lists_geoblock  = <list(string)> | default: []
   	 client_lists_ipblock  = <list(string)> | default: []
@@ -372,10 +451,10 @@ module "example" {
 
 | Name | Source | Version |
 |------|--------|---------|
-| <a name="module_activate-security"></a> [activate-security](#module\_activate-security) | git::https://github.com/akamai/terraform-templates-modules.git//aap-asm/activate-security | v2.0.0 |
-| <a name="module_client-lists"></a> [client-lists](#module\_client-lists) | git::https://github.com/akamai/terraform-templates-modules.git//aap-asm/client-lists | v2.0.0 |
-| <a name="module_security-config"></a> [security-config](#module\_security-config) | git::https://github.com/akamai/terraform-templates-modules.git//aap-asm/security-config | v2.0.0 |
-| <a name="module_security-policy"></a> [security-policy](#module\_security-policy) | git::https://github.com/akamai/terraform-templates-modules.git//aap-asm/security-policy | v2.0.0 |
+| <a name="module_activate-security"></a> [activate-security](#module\_activate-security) | git::https://github.com/akamai/terraform-templates-modules.git//aap-asm/activate-security | v2.2.0 |
+| <a name="module_client-lists"></a> [client-lists](#module\_client-lists) | git::https://github.com/akamai/terraform-templates-modules.git//aap-asm/client-lists | v2.2.0 |
+| <a name="module_security-config"></a> [security-config](#module\_security-config) | git::https://github.com/akamai/terraform-templates-modules.git//aap-asm/security-config | v2.2.0 |
+| <a name="module_security-policy"></a> [security-policy](#module\_security-policy) | git::https://github.com/akamai/terraform-templates-modules.git//aap-asm/security-policy | v2.2.0 |
 
 ## Inputs
 
@@ -398,6 +477,10 @@ module "example" {
 | <a name="input_akamai_client_secret"></a> [akamai\_client\_secret](#input\_akamai\_client\_secret) | Akamai client\_secret API credential | `string` | `""` | no |
 | <a name="input_akamai_client_token"></a> [akamai\_client\_token](#input\_akamai\_client\_token) | Akamai client\_token API credential | `string` | `""` | no |
 | <a name="input_akamai_host"></a> [akamai\_host](#input\_akamai\_host) | Akamai host API credential | `string` | `""` | no |
+| <a name="input_client_list_activation_networks"></a> [client\_list\_activation\_networks](#input\_client\_list\_activation\_networks) | Networks where client list activation is enabled. | `list(string)` | `[]` | no |
+| <a name="input_client_list_emails"></a> [client\_list\_emails](#input\_client\_list\_emails) | List of emails for notifications for client list activation | `list(string)` | <pre>[<br/>  "noreply@akamai.com"<br/>]</pre> | no |
+| <a name="input_client_list_entries"></a> [client\_list\_entries](#input\_client\_list\_entries) | n/a | <pre>object({<br/>    ipblock = optional(list(object({<br/>      value       = string<br/>      description = optional(string, "")<br/>      tags        = optional(list(string), [])<br/>    })), [])<br/><br/>    ipblock_exceptions = optional(list(object({<br/>      value       = string<br/>      description = optional(string, "")<br/>      tags        = optional(list(string), [])<br/>    })), [])<br/><br/>    geoblock = optional(list(object({<br/>      value       = string<br/>      description = optional(string, "")<br/>      tags        = optional(list(string), [])<br/>    })), [])<br/><br/>    asnblock = optional(list(object({<br/>      value       = string<br/>      description = optional(string, "")<br/>      tags        = optional(list(string), [])<br/>    })), [])<br/><br/>    securitybypass = optional(list(object({<br/>      value       = string<br/>      description = optional(string, "")<br/>      tags        = optional(list(string), [])<br/>    })), [])<br/><br/>    rcbypass = optional(list(object({<br/>      value       = string<br/>      description = optional(string, "")<br/>      tags        = optional(list(string), [])<br/>    })), [])<br/><br/>    pragmabypass = optional(list(object({<br/>      value       = string<br/>      description = optional(string, "")<br/>      tags        = optional(list(string), [])<br/>    })), [])<br/>  })</pre> | `{}` | no |
+| <a name="input_client_list_version_notes"></a> [client\_list\_version\_notes](#input\_client\_list\_version\_notes) | Client list version notes. | `string` | `"Initial Config"` | no |
 | <a name="input_client_lists_asnblock"></a> [client\_lists\_asnblock](#input\_client\_lists\_asnblock) | ID(s) for the ASN Block Client List | `list(string)` | `[]` | no |
 | <a name="input_client_lists_geoblock"></a> [client\_lists\_geoblock](#input\_client\_lists\_geoblock) | ID(s) for the Geo Block Client List | `list(string)` | `[]` | no |
 | <a name="input_client_lists_ipblock"></a> [client\_lists\_ipblock](#input\_client\_lists\_ipblock) | ID(s) for the IP Block Client List | `list(string)` | `[]` | no |
