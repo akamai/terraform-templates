@@ -270,3 +270,5 @@ jobs:
         with:
           files: test-results.xml
           check_name: Deployment Test Results
+          check_run: ${{ github.event.pull_request.user.login != 'dependabot[bot]' }}
+          comment_mode: ${{ github.event.pull_request.user.login == 'dependabot[bot]' && 'off' || 'always' }}
