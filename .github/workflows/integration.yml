@@ -126,6 +126,8 @@ jobs:
         uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: ${{ env.TF_VERSION }}
+          # Disable the TF wrapper script to avoid tf retries by deploy.ps1 flagged as failures.
+          terraform_wrapper: false
 
       - name: Setup Powershell Modules
         shell: pwsh
