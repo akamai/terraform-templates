@@ -1,3 +1,22 @@
+# [2.6.0](https://github.com/akamai/terraform-templates/compare/v2.5.0...v2.6.0) (2026-12-30)
+
+
+### Bug Fixes
+
+* **aapasm:** update module to v2.2.0 ([8e5bbc7](https://github.com/akamai/terraform-templates/commit/8e5bbc7c2ea8f3fd23adce47c736c3486c6feb64))
+
+
+### Features
+
+* upgrade client list ([3ec2290](https://github.com/akamai/terraform-templates/commit/3ec2290fae280dd971238e3efa02330f06b840f9))
+* upgrade client list AAP-ASM ([e0257d2](https://github.com/akamai/terraform-templates/commit/e0257d21413711cd158970dfe032038fb9bbe9fc))
+* upgrade client list AAP-ASM added sample tfvars in prod,qa,test envs ([a0b901b](https://github.com/akamai/terraform-templates/commit/a0b901b1678ae6913d4815544f7624b22738aa9f))
+* upgrade client list AAP-ASM fix description/notes ([bdf9a0d](https://github.com/akamai/terraform-templates/commit/bdf9a0d337845ece880c69b7ff47532f3d4f06a2))
+* upgrade client list AAP-ASM fix formatting ([6f5b1f7](https://github.com/akamai/terraform-templates/commit/6f5b1f7595f92824e2985cae9c731016892b78d1))
+* upgrade client list AAP-ASM update description/notes ([ac784db](https://github.com/akamai/terraform-templates/commit/ac784db8866544af9635469a3ad4ae2c1b5f4a00))
+
+
+
 # [2.5.0](https://github.com/akamai/terraform-templates/compare/v2.4.0...v2.5.0) (2026-12-29)
 
 
