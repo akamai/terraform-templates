@@ -78,7 +78,7 @@ jobs:
       - name: Detect changed paths (PR only)
         if: github.event_name == 'pull_request'
         id: changes
-        uses: dorny/paths-filter@v3
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         with:
           # Each filter will return true/false based on whether any files matching the pattern have changed.
           # The results are available as outputs for each filter (e.g., steps.changes.outputs.aap). See Build Matrix step below.
@@ -126,6 +126,8 @@ jobs:
         uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: ${{ env.TF_VERSION }}
+          # Disable the TF wrapper script to avoid tf retries by deploy.ps1 flagged as failures.
+          terraform_wrapper: false
 
       - name: Setup Powershell Modules
         shell: pwsh
@@ -260,7 +262,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Comment on PR
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const result = '${{ needs.test.result }}';
