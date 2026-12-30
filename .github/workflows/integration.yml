@@ -78,7 +78,7 @@ jobs:
       - name: Detect changed paths (PR only)
         if: github.event_name == 'pull_request'
         id: changes
-        uses: dorny/paths-filter@v3
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         with:
           # Each filter will return true/false based on whether any files matching the pattern have changed.
           # The results are available as outputs for each filter (e.g., steps.changes.outputs.aap). See Build Matrix step below.
@@ -262,7 +262,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Comment on PR
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const result = '${{ needs.test.result }}';
